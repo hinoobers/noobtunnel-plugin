@@ -12,9 +12,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.InetSocketAddress;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
@@ -39,7 +37,7 @@ public final class NoobtunnelVelocityPlugin {
         }
         Properties config;
         try {
-            config = loadConfig();
+            config = ProxyPluginConfig.load(directory, "/velocity.properties");
         } catch (IOException | IllegalArgumentException e) {
             logger.warn("Could not read the Noobtunnel configuration.", e);
             return;
@@ -52,24 +50,6 @@ public final class NoobtunnelVelocityPlugin {
                 listener.getPort(), logger::info, logger::debug);
         worker.start(config.getProperty("controller", "https://noobtunnel.top"),
                 config.getProperty("server-name", "Velocity proxy"), listener.getHostString(), listener.getPort(), bedrock);
-    }
-
-    private Properties loadConfig() throws IOException {
-        Files.createDirectories(directory);
-        Path config = directory.resolve("config.properties");
-        if (Files.notExists(config)) {
-            try (InputStream defaults = getClass().getResourceAsStream("/velocity.properties")) {
-                if (defaults == null) {
-                    throw new IOException("Missing default Velocity configuration");
-                }
-                Files.copy(defaults, config);
-            }
-        }
-        Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(config)) {
-            properties.load(input);
-        }
-        return properties;
     }
 
     @Subscribe

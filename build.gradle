@@ -5,6 +5,9 @@ plugins {
 version = '0.1.6'
 
 sourceSets {
+    bungee {
+        compileClasspath += sourceSets.main.output
+    }
     velocity {
         compileClasspath += sourceSets.main.output
     }
@@ -28,6 +31,9 @@ dependencies {
     compileOnly('org.spigotmc:spigot-api:1.8.8-R0.1-SNAPSHOT') {
         transitive = false
     }
+    bungeeCompileOnly('net.md-5:bungeecord-api:1.21-R0.3') {
+        transitive = false
+    }
     velocityCompileOnly('com.velocitypowered:velocity-api:3.4.0-SNAPSHOT')
 }
 
@@ -41,12 +47,12 @@ tasks.named('compileVelocityJava', JavaCompile) {
 }
 
 tasks.named('jar', Jar) {
-    from(sourceSets.velocity.output)
+    from(sourceSets.bungee.output, sourceSets.velocity.output)
 }
 
 tasks.named('processResources') {
     inputs.property('version', project.version)
-    filesMatching(['plugin.yml', 'velocity-plugin.json']) {
+    filesMatching(['plugin.yml', 'bungee.yml', 'velocity-plugin.json']) {
         expand(version: project.version)
     }
 }
