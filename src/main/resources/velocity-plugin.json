@@ -1,0 +1,11 @@
+{
+  "id": "noobtunnel",
+  "name": "Noobtunnel",
+  "version": "${version}",
+  "main": "top.noobtunnel.minecraft.NoobtunnelVelocityPlugin",
+  "authors": ["https://noobtunnel.top"],
+  "dependencies": [
+    { "id": "geyser", "optional": true },
+    { "id": "floodgate", "optional": true }
+  ]
+}

@@ -4,7 +4,18 @@ plugins {
 
 version = '0.1.6'
 
+sourceSets {
+    velocity {
+        compileClasspath += sourceSets.main.output
+    }
+}
+
 repositories {
+    mavenCentral()
+    maven {
+        url = uri('https://repo.papermc.io/repository/maven-public/')
+        content { includeGroup('com.velocitypowered') }
+    }
     maven {
         url = uri('https://hub.spigotmc.org/nexus/content/repositories/snapshots/')
         metadataSources {
@@ -17,6 +28,7 @@ dependencies {
     compileOnly('org.spigotmc:spigot-api:1.8.8-R0.1-SNAPSHOT') {
         transitive = false
     }
+    velocityCompileOnly('com.velocitypowered:velocity-api:3.4.0-SNAPSHOT')
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -24,9 +36,17 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+tasks.named('compileVelocityJava', JavaCompile) {
+    options.release = 17
+}
+
+tasks.named('jar', Jar) {
+    from(sourceSets.velocity.output)
+}
+
 tasks.named('processResources') {
     inputs.property('version', project.version)
-    filesMatching('plugin.yml') {
+    filesMatching(['plugin.yml', 'velocity-plugin.json']) {
         expand(version: project.version)
     }
 }
