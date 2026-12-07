@@ -1,0 +1,5 @@
+name: Noobtunnel
+version: '${version}'
+main: top.noobtunnel.minecraft.NoobtunnelPlugin
+softdepend: [Geyser-Spigot, floodgate]
+description: Publishes this Minecraft Java server through noobtunnel.
