@@ -1,5 +1,6 @@
 package top.noobtunnel.minecraft;
 
+import org.bukkit.Server;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -36,7 +37,7 @@ public final class NoobtunnelPlugin extends JavaPlugin {
         synchronized (this) {
             stopping = false;
         }
-        getServer().getScheduler().runTask(this, () -> {
+        scheduleStartup(() -> {
             int port = getServer().getPort();
             String bind = Objects.toString(getServer().getIp(), "");
             String controller = getConfig().getString("controller", "https://noobtunnel.top");
@@ -46,6 +47,24 @@ public final class NoobtunnelPlugin extends JavaPlugin {
             supervisor.setDaemon(true);
             supervisor.start();
         });
+    }
+
+    private void scheduleStartup(Runnable startup) {
+        Server server = getServer();
+        Method getGlobalScheduler;
+        try {
+            // Look up the modern scheduler at runtime so older Bukkit APIs can load the plugin.
+            getGlobalScheduler = Server.class.getMethod("getGlobalRegionScheduler");
+        } catch (NoSuchMethodException e) {
+            server.getScheduler().runTask(this, startup);
+            return;
+        }
+        try {
+            Method execute = getGlobalScheduler.getReturnType().getMethod("execute", Plugin.class, Runnable.class);
+            execute.invoke(getGlobalScheduler.invoke(server), this, startup);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not schedule Noobtunnel startup on the global region", e);
+        }
     }
 
     private static final class BedrockSupport {
