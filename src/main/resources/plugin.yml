@@ -3,5 +3,5 @@ version: '${version}'
 main: top.noobtunnel.minecraft.NoobtunnelPlugin
 author: https://noobtunnel.top
 folia-supported: true
-softdepend: [Geyser-Spigot, floodgate]
+softdepend: [Geyser-Spigot, floodgate, voicechat]
 description: Publishes this Minecraft Java server through noobtunnel.

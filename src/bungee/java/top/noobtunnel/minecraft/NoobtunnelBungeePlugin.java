@@ -6,6 +6,7 @@ import net.md_5.bungee.api.plugin.PluginManager;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
@@ -33,9 +34,20 @@ public final class NoobtunnelBungeePlugin extends Plugin {
         ClassLoader geyserLoader = geyser == null ? null : geyser.getClass().getClassLoader();
         BedrockSupport bedrock = BedrockSupport.detect(geyserLoader, plugins.getPlugin("floodgate") != null,
                 listener.getPort(), getLogger()::info, (message, error) -> getLogger().log(Level.FINE, message, error));
+        Plugin voiceChat = plugins.getPlugin(VoiceChatSupport.PLUGIN_ID);
+        VoiceChatSupport voice = null;
+        if (voiceChat != null) {
+            // Simple Voice Chat uses the first BungeeCord listener for its inherited bind and port.
+            SocketAddress first = getProxy().getConfig().getListeners().stream().findFirst()
+                    .map(ListenerInfo::getSocketAddress).orElse(null);
+            InetSocketAddress voiceDefault = first instanceof InetSocketAddress ? (InetSocketAddress) first : null;
+            voice = VoiceChatSupport.detect(voiceChat.getDataFolder().toPath(), true,
+                    voiceDefault == null ? null : voiceDefault.getHostString(),
+                    voiceDefault == null ? 0 : voiceDefault.getPort(), getLogger()::info, getLogger()::warning);
+        }
         worker = new MinecraftWorker(directory, getLogger()::info, getLogger()::warning);
         worker.start(config.getProperty("controller", "https://noobtunnel.top"),
-                config.getProperty("server-name", "Minecraft proxy"), listener.getHostString(), listener.getPort(), bedrock);
+                config.getProperty("server-name", "Minecraft proxy"), listener.getHostString(), listener.getPort(), bedrock, voice);
     }
 
     private InetSocketAddress selectListener(String value) {

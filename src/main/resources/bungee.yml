@@ -2,5 +2,5 @@ name: Noobtunnel
 version: '${version}'
 main: top.noobtunnel.minecraft.NoobtunnelBungeePlugin
 author: https://noobtunnel.top
-softDepends: [Geyser-BungeeCord, floodgate]
+softDepends: [Geyser-BungeeCord, floodgate, voicechat]
 description: Publishes this Minecraft proxy through noobtunnel.

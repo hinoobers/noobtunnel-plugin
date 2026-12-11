@@ -6,6 +6,7 @@
   "authors": ["https://noobtunnel.top"],
   "dependencies": [
     { "id": "geyser", "optional": true },
-    { "id": "floodgate", "optional": true }
+    { "id": "floodgate", "optional": true },
+    { "id": "voicechat", "optional": true }
   ]
 }

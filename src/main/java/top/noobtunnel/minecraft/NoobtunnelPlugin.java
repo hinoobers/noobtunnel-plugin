@@ -27,7 +27,12 @@ public final class NoobtunnelPlugin extends JavaPlugin {
             ClassLoader geyserLoader = geyser != null && geyser.isEnabled() ? geyser.getClass().getClassLoader() : null;
             BedrockSupport bedrock = BedrockSupport.detect(geyserLoader, plugins.isPluginEnabled("floodgate"), port,
                     getLogger()::info, (message, error) -> getLogger().log(Level.FINE, message, error));
-            tunnel.start(controller, name, bind, port, bedrock);
+            Plugin voiceChat = plugins.getPlugin(VoiceChatSupport.PLUGIN_ID);
+            VoiceChatSupport voice = voiceChat != null && voiceChat.isEnabled()
+                    ? VoiceChatSupport.detect(voiceChat.getDataFolder().toPath(), false, bind, port,
+                            getLogger()::info, getLogger()::warning)
+                    : null;
+            tunnel.start(controller, name, bind, port, bedrock, voice);
         });
     }
 

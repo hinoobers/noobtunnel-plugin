@@ -21,6 +21,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 final class MinecraftWorker {
+    // The verified native worker reports this address only for an approved voice resource.
+    private static final String VOICE_ADDRESS = "Simple Voice Chat public address: ";
+    private static final String VOICE_MANUAL_SETUP = "In Simple Voice Chat, set voice_host=";
     private final Path directory;
     private final Consumer<String> info;
     private final Consumer<String> warning;
@@ -34,17 +37,19 @@ final class MinecraftWorker {
         this.warning = warning;
     }
 
-    synchronized void start(String controller, String name, String bind, int port, BedrockSupport bedrock) {
+    synchronized void start(String controller, String name, String bind, int port, BedrockSupport bedrock,
+                            VoiceChatSupport voice) {
         if (started || stopping) {
             return;
         }
         started = true;
-        Thread supervisor = new Thread(() -> launch(controller, name, bind, port, bedrock), "noobtunnel-worker");
+        Thread supervisor = new Thread(() -> launch(controller, name, bind, port, bedrock, voice), "noobtunnel-worker");
         supervisor.setDaemon(true);
         supervisor.start();
     }
 
-    private void launch(String controller, String name, String bind, int port, BedrockSupport bedrock) {
+    private void launch(String controller, String name, String bind, int port, BedrockSupport bedrock,
+                        VoiceChatSupport voice) {
         try {
             Files.createDirectories(directory);
             Path binary = prepareWorker(directory, controller);
@@ -53,18 +58,29 @@ final class MinecraftWorker {
                 if (stopping) {
                     return;
                 }
-                process = new ProcessBuilder(binary.toString(), "--data-dir", directory.toString(),
+                ProcessBuilder command = new ProcessBuilder(binary.toString(), "--data-dir", directory.toString(),
                         "--controller", controller, "--name", name, "--bind=" + bind, "--port", Integer.toString(port),
                         "--geyser=" + bedrock.geyser, "--floodgate=" + bedrock.floodgate,
                         "--bedrock-bind=" + bedrock.address, "--bedrock-port", Integer.toString(bedrock.port),
-                        "--bedrock-signaling-port", Integer.toString(bedrock.signalingPort), "--nethernet=" + bedrock.nethernet)
-                        .redirectErrorStream(true).start();
+                        "--bedrock-signaling-port", Integer.toString(bedrock.signalingPort), "--nethernet=" + bedrock.nethernet);
+                if (voice != null) {
+                    command.command().add("--voice-chat-bind=" + voice.bind);
+                    command.command().add("--voice-chat-port=" + voice.port);
+                }
+                process = command.redirectErrorStream(true).start();
                 worker = process;
             }
             try (BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
+                boolean voiceConfigured = false;
                 while ((line = output.readLine()) != null) {
+                    if (voiceConfigured && line.startsWith(VOICE_MANUAL_SETUP)) {
+                        continue;
+                    }
                     info.accept(line);
+                    if (voice != null && line.startsWith(VOICE_ADDRESS)) {
+                        voiceConfigured = configureVoiceChat(voice, line.substring(VOICE_ADDRESS.length()));
+                    }
                 }
             }
             int exit = process.waitFor();
@@ -84,6 +100,18 @@ final class MinecraftWorker {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+    }
+
+    private boolean configureVoiceChat(VoiceChatSupport voice, String address) {
+        try {
+            if (voice.savePublicAddress(address)) {
+                info.accept("Saved the public address in Simple Voice Chat. Restart the server or proxy to apply it.");
+            }
+            return true;
+        } catch (IOException | IllegalArgumentException | SecurityException e) {
+            warning.accept("Could not save the Simple Voice Chat public address automatically: " + e.getMessage());
+            return false;
         }
     }
 

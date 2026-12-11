@@ -48,8 +48,12 @@ public final class NoobtunnelVelocityPlugin {
                 .map(instance -> instance.getClass().getClassLoader()).orElse(null);
         BedrockSupport bedrock = BedrockSupport.detect(geyser, plugins.getPlugin("floodgate").isPresent(),
                 listener.getPort(), logger::info, logger::debug);
+        VoiceChatSupport voice = plugins.getPlugin(VoiceChatSupport.PLUGIN_ID).isPresent()
+                ? VoiceChatSupport.detect(directory.resolveSibling(VoiceChatSupport.PLUGIN_ID), true,
+                        listener.getHostString(), listener.getPort(), logger::info, logger::warn)
+                : null;
         worker.start(config.getProperty("controller", "https://noobtunnel.top"),
-                config.getProperty("server-name", "Velocity proxy"), listener.getHostString(), listener.getPort(), bedrock);
+                config.getProperty("server-name", "Velocity proxy"), listener.getHostString(), listener.getPort(), bedrock, voice);
     }
 
     @Subscribe
